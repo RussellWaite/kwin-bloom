@@ -1,6 +1,8 @@
 # KWin Bloom
 ## Project Specification and Development Handover
 
+> **Development update** — The original handover below describes the 0.2 baseline. For current instructions use [development](docs/development.md), [configuration](docs/configuration.md) and the [roadmap](ROADMAP.md). The developer selected [Subtle Neon](recommended.ini) with Strength 1.6 after testing on the VM. Use [the recorded results](docs/performance.md) when evaluating the opt-in edge and Gaussian experiments.
+
 **Current version:** 0.2.0  
 **Next target:** 0.3.0  
 **Project type:** Native KDE KWin compositor effect  

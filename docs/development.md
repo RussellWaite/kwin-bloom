@@ -28,13 +28,15 @@ Use a Linux C++20 compiler, EGL and GLES 3 development libraries, Mesa software 
 ```sh
 KWIN_SRC=/path/to/kwin-6.8.4/src
 work=$(mktemp -d)
-git show 82963fd:shaders/bloom.frag > "$work/baseline.frag"
+git show eb9dd76:shaders/bloom.frag > "$work/baseline.frag"
 g++ -std=c++20 -Wall -Wextra -O2 tests/shader.cpp -o "$work/shader-test" -lEGL -lGLESv2
 EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 \
   "$work/shader-test" "$KWIN_SRC/opengl" "$work/baseline.frag"
 ```
 
 Omit the last argument to skip historical comparisons. Expect `Shader checks passed`. This exercises fragment compilation, linking and rendered pixels independent of KWin. It cannot verify the plugin factory, D-Bus, repaint behaviour or appearance of real text.
+
+Prefix the test command with `BLOOM_BENCH=1` to time 512 × 256 draws. See [performance.md](performance.md) for the workload and limitations.
 
 ## Manual deployment on the VM
 
@@ -69,6 +71,25 @@ qdbus org.kde.KWin /Effects org.kde.kwin.Effects.loadedEffects
 2. Follow [configuration.md](configuration.md) to switch stages on the loaded effect. Compare the same crop at the same zoom. In Chromatic inspect the white and grey rows in Mask, the coloured blocks in Emission and the black gaps in GlowOnly. Watch thin stems, letter counters and adjacent colours in Normal.
 3. Try All, Include and Exclude. Check empty palettes, a near match, a disabled ring and highlight protection. Change WindowClasses to a non-match and back. Try Strength zero, then restore the previous gain. Check that each change appears immediately and that other applications stay unchanged.
 4. Resize, scroll, close and reopen matched windows. Restore Normal and the previous settings. Unload and reload to check stability. Record [observations and timings](performance.md).
+
+## When settings appear to have no effect
+
+Check the stored value, loaded effect and mapped library in the user's graphical session. On NixOS, wrapped process names can defeat `pgrep -x kwin_wayland`. Ask the session bus for its owner.
+
+```sh
+kreadconfig6 --file kwinrc --group Effect-kwin_bloom --key DebugMode
+qdbus org.kde.KWin /Effects org.kde.kwin.Effects.isEffectLoaded kwin_bloom
+qdbus org.kde.KWin /Effects org.kde.kwin.Effects.activeEffects
+readlink -f ~/.nix-profile/lib/qt-6/plugins/kwin/effects/plugins/kwin_bloom.so
+pid=$(qdbus org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus.GetConnectionUnixProcessID org.kde.KWin)
+if [ -n "$pid" ]; then
+    awk '/kwin_bloom[.]so/ {print $6}' "/proc/$pid/maps" | sort -u
+fi
+```
+
+During the VM upgrade, one KWin process mapped a 0.1 library and two different 0.2 store outputs. The profile pointed to the new binary. All seven views worked after a reboot. Multiple mappings alone cannot identify which shader ran or establish the cause. When upgrading, allow for a clean session between binaries. Ordinary setting changes use [reconfigureEffect](configuration.md#live-comparisons).
+
+For visual checks capture the VM display from the host. In the reported session, KDE window captures omitted the shader. Match the zoom, font and scroll position. Include the green strings in the source of `tests/bloom.el` as well as the rendered reference buffer.
 
 ## Logs and recovery
 

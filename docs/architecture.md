@@ -14,6 +14,8 @@ KWin 6.8.4 exports [reconfigureEffect](https://invent.kde.org/plasma/kwin/-/blob
 
 A zero master gain or empty class list drops redirections and the shader. Enabling again creates a new program from [shaders.qrc](../shaders.qrc). [ShaderManager](https://invent.kde.org/plasma/kwin/-/blob/v6.8.4/src/opengl/glshadermanager.cpp) returns null on failure. The effect then remains inactive. `isActive()` requires a shader and at least one tracked window.
 
+Legacy and Gaussian share a shader and the same window capture. Reconfiguration changes uniforms, including the renderer switch. The development resource is `:/kwin_bloom/0.3/bloom.frag` to distinguish it from earlier mapped libraries. A warning reports missing control uniforms. This avoids reusing the old resource name but cannot force KWin to unload a mapped library.
+
 ## Constraint for a second pass
 
 Checked against the Nix 6.8.4 development headers and the matching upstream tag. [OffscreenEffect](https://invent.kde.org/plasma/kwin/-/blob/v6.8.4/src/effect/offscreeneffect.h) exposes shader assignment and an `apply` hook for paint data and quads. Neither provides the captured texture. Its slot is private. Binding extra textures in `apply` would still leave the input to the first blur pass unresolved.

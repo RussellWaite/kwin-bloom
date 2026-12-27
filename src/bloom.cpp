@@ -49,15 +49,27 @@ void BloomEffect::reconfigure(ReconfigureFlags)
     const float chroma = std::clamp(group.readEntry("ChromaThreshold", 0.05), 0.0, 0.9);
     const float tolerance = std::clamp(group.readEntry("ColourTolerance", 0.08), 0.001, 1.0);
     const bool preserve = group.readEntry("PreserveHighlights", true);
+    const bool protectEdges = group.readEntry("NeutralEdgeProtection", false);
+    const QString renderer = group.readEntry("RenderingMode", QStringLiteral("Legacy")).trimmed().toLower();
+    bool gaussian = renderer == QStringLiteral("gaussian");
+    if (!gaussian && renderer != QStringLiteral("legacy")) {
+        qWarning() << "kwin_bloom: unknown RenderingMode" << renderer << "using Legacy";
+    }
+    // Bound the single-pass convolution cost on software renderers.
+    if (gaussian && ((innerStrength > 0 && innerRadius > 6) || (outerStrength > 0 && outerRadius > 6))) {
+        qWarning() << "kwin_bloom: Gaussian supports active radii up to 6 pixels, using Legacy";
+        gaussian = false;
+    }
     // Indices correspond to the debugMode constants in bloom.frag.
     static const QStringList debugModes = {
         QStringLiteral("normal"), QStringLiteral("original"), QStringLiteral("mask"),
         QStringLiteral("emission"), QStringLiteral("innerhalo"), QStringLiteral("outerhalo"),
         QStringLiteral("glowonly")
     };
-    int debugMode = debugModes.indexOf(group.readEntry("DebugMode", QStringLiteral("Normal")).trimmed().toLower());
+    const QString debugName = group.readEntry("DebugMode", QStringLiteral("Normal")).trimmed().toLower();
+    int debugMode = debugModes.indexOf(debugName);
     if (debugMode < 0) {
-        qWarning() << "kwin_bloom: unknown DebugMode, using Normal";
+        qWarning() << "kwin_bloom: unknown DebugMode" << debugName << "using Normal";
         debugMode = 0;
     }
     const QString modeName = group.readEntry("ColourMode", QStringLiteral("Chromatic")).trimmed().toLower();
@@ -83,7 +95,7 @@ void BloomEffect::reconfigure(ReconfigureFlags)
     }
     if (!m_shader) {
         m_shader = ShaderManager::instance()->generateShaderFromFile(
-            ShaderTrait::MapTexture, QString(), QStringLiteral(":/kwin_bloom/bloom.frag"));
+            ShaderTrait::MapTexture, QString(), QStringLiteral(":/kwin_bloom/0.3/bloom.frag"));
         if (!m_shader) {
             qWarning() << "kwin_bloom: shader compilation failed; effect disabled";
             return;
@@ -98,7 +110,12 @@ void BloomEffect::reconfigure(ReconfigureFlags)
         m_shader->setUniform("chromaThreshold", chroma);
         m_shader->setUniform("colourTolerance", tolerance);
         m_shader->setUniform("colourMode", mode);
-        m_shader->setUniform("debugMode", debugMode);
+        const bool debugSet = m_shader->setUniform("debugMode", debugMode);
+        const bool gaussianSet = m_shader->setUniform("useGaussian", int(gaussian));
+        const bool edgesSet = m_shader->setUniform("protectEdges", int(protectEdges));
+        if (!debugSet || !gaussianSet || !edgesSet) {
+            qWarning() << "kwin_bloom: missing shader controls, check for an older loaded shader resource";
+        }
         m_shader->setUniform("preserveHighlights", int(preserve));
         m_shader->setUniform("paletteCount", int(palette.size()));
         for (int i = 0; i < palette.size(); ++i) {

@@ -2,7 +2,9 @@
 
 KWin Bloom adds selective coloured glow to application windows on KDE Wayland. It started with graphical Emacs. Text, selections, cursors, images and solid backgrounds can all emit light. The default Chromatic mode keeps grey and white pixels from emitting while allowing colour to spread onto a dark background.
 
-**0.2.0 is the working baseline.** Development towards 0.3 adds inspection views and live settings refresh. Normal still uses the sparse dual-ring shader. The developer has run 0.2 on NixOS with KWin 6.8.4 and LLVMpipe. The development build has passed separate [build and headless pixel checks](docs/performance.md). In-session validation on the VM is pending.
+**Subtle Neon** is the recommended starting point for Emacs. The reference is the green string text in the colour list in [tests/bloom.el](tests/bloom.el), with a short, visible halo and readable white and grey text. The developer selected `Strength=1.6` on the NixOS VM. The default renderer remains Legacy.
+
+The 0.3 development build adds optional protection for fringes on neutral text and a much more expensive Gaussian comparison. The developer verified the seven Legacy views on KWin 6.8.4. The new options have [headless test results](docs/performance.md) and still need VM evaluation.
 
 ## Build on NixOS
 
@@ -16,6 +18,17 @@ find -L result -name kwin_bloom.so
 
 The plugin is disabled by default. Follow the [development guide](docs/development.md) for manual installation, upgrades, loading, debugging and rollback. A native effect runs inside KWin. Save work before desktop testing.
 
+## Apply Subtle Neon
+
+On the VM with Bloom loaded, save any custom settings first. These commands write [recommended.ini](recommended.ini) into the Bloom group, select Emacs and return to Normal view.
+
+```sh
+bash configure-bloom.sh
+qdbus org.kde.KWin /Effects org.kde.kwin.Effects.reconfigureEffect kwin_bloom
+```
+
+The preset also works on the previous debug build, which ignores the new experimental keys. See [live comparisons](docs/configuration.md#live-comparisons) for switching the new controls independently.
+
 ## Inspect the glow
 
 The default window class is `emacs`. Load [tests/bloom.el](tests/bloom.el) in Emacs with `M-x load-file` for a repeatable visual reference. On a loaded development build, inspect the emitted colours with
@@ -25,7 +38,7 @@ kwriteconfig6 --file kwinrc --group Effect-kwin_bloom --key DebugMode Emission
 qdbus org.kde.KWin /Effects org.kde.kwin.Effects.reconfigureEffect kwin_bloom
 ```
 
-Repeat with `Normal` to return to the composite. See [configuration](docs/configuration.md) for all seven views and colour controls. On LLVMpipe, try a small window and set `OuterStrength=0` to reduce texture lookups from 17 to 9 per fragment.
+Repeat with `Normal` to return to the composite. See [configuration](docs/configuration.md) for all seven views and colour controls. With the preset, `OuterStrength=0` reduces texture lookups from 17 to 9 per fragment.
 
 ## Project notes
 

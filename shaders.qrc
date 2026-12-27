@@ -1,1 +1,1 @@
-<RCC><qresource prefix="/kwin_bloom"><file alias="bloom.frag">shaders/bloom.frag</file></qresource></RCC>
+<RCC><qresource prefix="/kwin_bloom/0.3"><file alias="bloom.frag">shaders/bloom.frag</file></qresource></RCC>

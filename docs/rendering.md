@@ -6,7 +6,7 @@
 
 For a premultiplied sample `p` with alpha `a`, compute straight colour `c = p.rgb / max(a, 0.001)`. Selection and brightness act on that colour. The source value `E = c × colourMask(c) × brightnessMask(c) × a` can come from a foreground, cursor, selection, background or image. Selection happens **after** each texture lookup, so interpolation can change palette matches.
 
-For each enabled radius `r`, sample eight directions spaced 45° apart. Diagonal offsets use `r / √2` per axis. Coordinates are clamped to the unit square. Radii refer to texture pixels.
+For each enabled radius `r`, Legacy samples eight directions spaced 45° apart. Diagonal offsets use `r / √2` per axis. Coordinates are clamped to the unit square. Radii refer to texture pixels.
 
 ```text
 R(r) = 0.2 E(centre) + 0.1 sum(E(neighbour), 8 directions)
@@ -20,6 +20,18 @@ output.a   = a
 ```
 
 Subtraction and clamping are component-wise. A constant patch cancels in its interior when protected. A black destination can receive light. Pure white gets none with protection enabled because its peak is one. The output never applies the source selection mask to the destination.
+
+## Optional neutral edge protection
+
+In Chromatic mode, multiply both the mask and each emission sample by a horizontal colour consistency factor. For premultiplied RGB `p`, let `S(p) = (max(p) - min(p)) / max(max(p), 0.001)`. With samples one texture pixel to either side, the factor is `smoothstep(0.65, 0.90, S(left + p + right) / max(S(p), 0.001))`.
+
+Opposing coloured edges around a white stroke tend to cancel. An isolated coloured stroke on black retains its saturation. Only the emission weight changes. The base stays sharp and the destination can receive light. This is a heuristic for horizontal fringes. Real neighbouring colours can also cancel. Apply it at every lookup because fractional ring offsets can create emission even when the centre mask looks clean.
+
+## Experimental Gaussian
+
+Gaussian replaces only `R(r)` above. The one-dimensional weights are proportional to `exp(-0.5 × (i / sigma)²)` for integer offsets up to `ceil(r)` on each side, with `sigma = max(0.5, r / 2)`. Divide the weighted two-dimensional sum by the square of the one-dimensional weight sum. Both halos share one traversal. Each uses its own weights and the same highlight protection as Legacy.
+
+This full-resolution, single-pass comparison fits the existing window capture. It avoids intermediate framebuffers but evaluates many more samples than separate horizontal and vertical passes would require. The active radius limit of six caps the square at 169 positions. Wider requests select Legacy. See [measured profiles and cost](performance.md#subtle-neon-reference).
 
 ## Why glyphs can look soft
 

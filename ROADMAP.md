@@ -2,7 +2,7 @@
 
 ## 0.3 · Rendering quality
 
-Keep the 0.2 sparse renderer as the default through evaluation. The developer judges readability and colour on the NixOS VM. Use the [same fixture](tests/bloom.el) and [workloads](docs/performance.md) throughout.
+Keep Legacy as the default through evaluation. Preserve the green string glow in the source of [tests/bloom.el](tests/bloom.el) at [Subtle Neon](recommended.ini) strength 1.6. The developer judges readability and colour on the NixOS VM. Use the same fixture and [workloads](docs/performance.md) throughout.
 
 ### 1. Establish a comparison point
 
@@ -10,15 +10,20 @@ Keep the 0.2 sparse renderer as the default through evaluation. The developer ju
 - [x] Add stage views and reuse the shader and matching window captures for settings changes.
 - [x] Test the compiled fragment shader against the original and measure a single-pixel response.
 - [ ] On the VM, verify discovery, load/unload and [settings refresh](docs/development.md). Switch each view twice, change classes and restore them, then set strength to zero and back. Check for stale frames and errors.
-- [ ] Capture identical crops of Original, Mask, Emission, both halos, GlowOnly and Normal. Record font, scale, settings and the disabled/sparse timings. Confirm that the reference application's text is sharp in Original.
+- [x] Compare all seven VM views of the reference buffer and [record the edge response](docs/performance.md#nixos-vm-visual-baseline).
+- [ ] Record font, display scale, confirmed settings and disabled/sparse timings. Check neutral glyph edges with greyscale versus subpixel antialiasing.
 
-### 2. Choose a filter with evidence
+### 2. Protect readability and choose a filter
+
+- [x] Record the developer's preset, test equal-peak RGB balance and preserve isolated green emission with edge protection.
+- [x] Compare the sparse halo with a bounded single-pass Gaussian on LLVMpipe. Keep the latter experimental given its [cost](docs/performance.md#subtle-neon-reference).
+- [ ] On a small VM window, test NeutralEdgeProtection independently in Mask, Emission and Normal. Reject loss of real syntax colours or interference with black receiving light. Compare green strings on the actual theme.
 
 - [ ] Compare a separable Gaussian with a small tent or Kawase chain on the offscreen fixture first. Keep colour selection, composition and approximate total halo energy fixed. Compare axial and diagonal profiles, tiny glyphs and coloured edges. Check subpixel shifts before choosing downsampling.
 - [ ] Require a continuous falloff on black after the first illuminated texel. At default spread, no zero gap followed by a second peak and no outward rise greater than one 8-bit code value. Check that the halo still reaches six pixels. Reject visible spokes, doubled glyphs and changes to alpha or protected uniform interiors.
 - [ ] Separately compare encoded and linear-light addition at matched apparent strength. Count clipped channels and compare hue and stroke contrast with the developer. Change one variable per trial.
 
-### 3. Integrate one opt-in path
+### 3. Evaluate a lower-cost multi-pass path
 
 - [ ] Prove safe access to the window image beyond `OffscreenEffect::setShader` before adding buffers. Follow the [resource plan](docs/architecture.md). Start with a pass-through capture and compare it with Original at two scales, including translucent edges.
 - [ ] Add one opt-in renderer only after the capture test passes. Preserve the sparse fallback on unsupported hardware or allocation failure. Reuse targets across paints and keep settings changes independent of compilation.
