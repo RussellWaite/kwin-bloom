@@ -1,0 +1,11 @@
+{
+  "KPlugin": {
+    "Name": "Window Bloom",
+    "Author": "Me and Codex",
+    "Description": "Colour-preserving glow for selected application windows",
+    "Category": "Appearance",
+    "EnabledByDefault": false,
+    "Version": "0.2.0",
+    "License": "GPL-2.0-or-later"
+  }
+}
