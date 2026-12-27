@@ -11,6 +11,8 @@ find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets)
 find_package(KF6 REQUIRED COMPONENTS CoreAddons Config)
 find_package(KWin 6.8.4 REQUIRED CONFIG)
 add_library(kwin_bloom MODULE src/bloom.cpp src/bloom.h src/main.cpp shaders.qrc)
+# The KWin factory macro expands to the QObject that needs main.moc.
+set_property(TARGET kwin_bloom APPEND PROPERTY AUTOMOC_MACRO_NAMES KWIN_EFFECT_FACTORY_SUPPORTED)
 target_link_libraries(kwin_bloom PRIVATE KWin::kwin Qt6::Core Qt6::Gui Qt6::Widgets KF6::CoreAddons KF6::ConfigCore)
 set_target_properties(kwin_bloom PROPERTIES PREFIX "")
 install(TARGETS kwin_bloom DESTINATION ${KDE_INSTALL_PLUGINDIR}/kwin/effects/plugins)

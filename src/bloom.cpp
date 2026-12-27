@@ -34,6 +34,7 @@ void BloomEffect::clearWindows()
 }
 void BloomEffect::reconfigure(ReconfigureFlags)
 {
+    if (!effects->makeOpenGLContextCurrent()) return;
     auto config = KSharedConfig::openConfig(QStringLiteral("kwinrc"));
     config->reparseConfiguration();
     const KConfigGroup group(config, QStringLiteral("Effect-kwin_bloom"));
@@ -48,6 +49,17 @@ void BloomEffect::reconfigure(ReconfigureFlags)
     const float chroma = std::clamp(group.readEntry("ChromaThreshold", 0.05), 0.0, 0.9);
     const float tolerance = std::clamp(group.readEntry("ColourTolerance", 0.08), 0.001, 1.0);
     const bool preserve = group.readEntry("PreserveHighlights", true);
+    // Indices correspond to the debugMode constants in bloom.frag.
+    static const QStringList debugModes = {
+        QStringLiteral("normal"), QStringLiteral("original"), QStringLiteral("mask"),
+        QStringLiteral("emission"), QStringLiteral("innerhalo"), QStringLiteral("outerhalo"),
+        QStringLiteral("glowonly")
+    };
+    int debugMode = debugModes.indexOf(group.readEntry("DebugMode", QStringLiteral("Normal")).trimmed().toLower());
+    if (debugMode < 0) {
+        qWarning() << "kwin_bloom: unknown DebugMode, using Normal";
+        debugMode = 0;
+    }
     const QString modeName = group.readEntry("ColourMode", QStringLiteral("Chromatic")).trimmed().toLower();
     int mode = 1;
     if (modeName == QStringLiteral("all")) mode = 0;
@@ -64,16 +76,18 @@ void BloomEffect::reconfigure(ReconfigureFlags)
             palette.append(QVector3D(c.redF(), c.greenF(), c.blueF()));
         }
     }
-    clearWindows();
-    if (!effects->makeOpenGLContextCurrent()) return;
-    m_shader.reset();
-    if (m_strength == 0 || m_classes.isEmpty()) return;
-    m_shader = ShaderManager::instance()->generateShaderFromFile(
-        ShaderTrait::MapTexture, QString(), QStringLiteral(":/kwin_bloom/bloom.frag"));
-    if (!m_shader || !m_shader->isValid()) {
-        qWarning() << "kwin_bloom: shader compilation failed; effect disabled";
+    if (m_strength == 0 || m_classes.isEmpty()) {
+        clearWindows();
         m_shader.reset();
         return;
+    }
+    if (!m_shader) {
+        m_shader = ShaderManager::instance()->generateShaderFromFile(
+            ShaderTrait::MapTexture, QString(), QStringLiteral(":/kwin_bloom/bloom.frag"));
+        if (!m_shader) {
+            qWarning() << "kwin_bloom: shader compilation failed; effect disabled";
+            return;
+        }
     }
     {
         ShaderBinder binder(m_shader.get());
@@ -84,6 +98,7 @@ void BloomEffect::reconfigure(ReconfigureFlags)
         m_shader->setUniform("chromaThreshold", chroma);
         m_shader->setUniform("colourTolerance", tolerance);
         m_shader->setUniform("colourMode", mode);
+        m_shader->setUniform("debugMode", debugMode);
         m_shader->setUniform("preserveHighlights", int(preserve));
         m_shader->setUniform("paletteCount", int(palette.size()));
         for (int i = 0; i < palette.size(); ++i) {
@@ -93,8 +108,13 @@ void BloomEffect::reconfigure(ReconfigureFlags)
         m_shader->setUniform("bloomStrength", m_strength);
         m_shader->setUniform("bloomThreshold", m_threshold);
     }
+    // Keep the existing redirection and damage connection for unchanged matches.
+    const auto windows = m_windows;
+    for (auto *w : windows) {
+        if (matches(w)) w->addRepaintFull();
+        else removeWindow(w);
+    }
     for (auto *w : effects->stackingOrder()) addWindow(w);
-    effects->addRepaintFull();
 }
 bool BloomEffect::matches(EffectWindow *w) const
 {
