@@ -1,0 +1,4 @@
+# Keep Linux scripts, their input and KWin shader directives usable after a Windows checkout.
+*.sh text eol=lf
+*.ini text eol=lf
+*.frag text eol=lf

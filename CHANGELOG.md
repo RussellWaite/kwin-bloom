@@ -2,6 +2,8 @@
 
 ## Unreleased · 0.3 development
 
+- Added `bash install.sh` for NixOS user-profile installs and updates, with opt-in startup and preset changes, build-only mode and a check for stale KWin library mappings.
+
 - Adopted Subtle Neon at Strength 1.6 in `recommended.ini`. Applying the preset restores Normal, Legacy and the reference colour selection. Built-in defaults stay compatible.
 - Added optional Chromatic neutral edge protection and a bounded single-pass Gaussian comparison. Both are off in the reference preset. Added shader checks for neutral fringes, primary gains, green halo shape and an optional timing run.
 - Separated the development shader resource path from earlier libraries. Documented VM capture, diagnosis of mapped libraries and live tuning.

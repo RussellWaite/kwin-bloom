@@ -6,17 +6,24 @@ KWin Bloom adds selective coloured glow to application windows on KDE Wayland. I
 
 The 0.3 development build adds optional protection for fringes on neutral text and a much more expensive Gaussian comparison. The developer verified the seven Legacy views on KWin 6.8.4. The new options have [headless test results](docs/performance.md) and still need VM evaluation.
 
-## Build on NixOS
+## Install or update on NixOS
 
-From the project root, use the running system's nixpkgs revision.
+Run the following in the project directory on the VM as your KDE user. Save work before testing a native compositor plugin.
 
 ```sh
-rev=$(nixos-version --json | jq -er .nixpkgsRevision)
-nix build -L --no-write-lock-file --override-input nixpkgs "github:NixOS/nixpkgs/${rev:?}"
-find -L result -name kwin_bloom.so
+bash install.sh
 ```
 
-The plugin is disabled by default. Follow the [development guide](docs/development.md) for manual installation, upgrades, loading, debugging and rollback. A native effect runs inside KWin. Save work before desktop testing.
+This builds against your NixOS revision, updates the Bloom entry in your Nix profile, verifies the library and checks the running compositor. It preserves your settings and startup choice.
+
+| Task | Command |
+| --- | --- |
+| First install with Subtle Neon and startup enabled | `bash install.sh --enable --preset` |
+| Update and enable while keeping your tuning | `bash install.sh --enable` |
+| Check the installed and loaded versions without building | `bash install.sh --status` |
+| Build only | `bash install.sh --build-only` |
+
+If the script reports an older library still mapped, log out and back in when ready, then run `bash install.sh --status`. The script never restarts KWin or ends your session. See the [deployment guide](docs/development.md#install-or-update-on-the-vm) for prerequisites, recovery and manual steps.
 
 ## Apply Subtle Neon
 

@@ -38,9 +38,27 @@ Omit the last argument to skip historical comparisons. Expect `Shader checks pas
 
 Prefix the test command with `BLOOM_BENCH=1` to time 512 × 256 draws. See [performance.md](performance.md) for the workload and limitations.
 
-## Manual deployment on the VM
+## Install or update on the VM
 
-Only the developer should perform these steps during a planned test. Save work and note the current profile generation, plugin store path and settings. Build on the target first using the command that creates `result`. Skip unloading for a first install.
+Run [install.sh](../install.sh) from the checkout as the logged-in desktop user, without sudo. This targets the standalone Bloom package in the default Nix user profile at `~/.nix-profile`. For declarative installations use the owning NixOS or Home Manager configuration instead.
+
+```sh
+bash install.sh
+```
+
+- Use `--enable` to set `kwin_bloomEnabled=true` and request live loading if safe. The normal update keeps the startup choice. If the effect was already running from an older library, the new build takes effect on a fresh login.
+- Use `--preset` only to write the [Subtle Neon keys](../recommended.ini), including Emacs matching, Normal view and Legacy. Omit it to keep your custom settings. Combine both switches for a new setup.
+- Use `--build-only` for the host-matched build and `result` link. Use `--status` separately to compare the installed path with KWin's mappings without building or changing settings. A successful status requires the matching plugin to be loaded. A matching Emacs window need not be open.
+
+The script requires Bash, a flake-enabled Nix with `nix profile add` and JSON profile listing, `nixos-version` and jq. KDE writes require `kwriteconfig6`. The session check uses `qdbus` or `qdbus6` and read access to the compositor's process maps. A successful installation can report disk-only verification when the session is unavailable or still maps an old build. Check status from KDE after logging in. A change to ordinary shader controls only needs [live reconfiguration](configuration.md#live-comparisons).
+
+The installer checks the output before modifying the profile. It finds the previous provider of `kwin_bloom.so` by store path and refuses ambiguous or shared packages. Re-running with the same output skips profile changes. An upgrade adds the new output at a different priority, then removes only the old store path. If removal fails it attempts to undo the add. Avoid concurrent profile edits. If interrupted between steps, inspect `nix profile list` and the printed paths before removing a duplicate. Keep the previous store path for rollback.
+
+Run `bash tests/install.sh` on Linux with Nix and jq to test the workflow. This uses a disposable profile, small stand-in packages, and simulated NixOS and KDE commands. It does not load a plugin.
+
+### Manual deployment on the VM
+
+Use this alternative for manual recovery or testing. Save work and note the current profile generation, plugin store path and settings. Build on the target first using the command that creates `result`. Skip unloading for a first install.
 
 ```sh
 nix profile history
